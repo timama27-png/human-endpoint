@@ -1,0 +1,50 @@
+{
+  "description": "Synthetic illustrative examples, not measured field data or a validated benchmark",
+  "cases": [
+    {
+      "id": "M01",
+      "symptom": "Intermittent positioning deviation after warm-up",
+      "hypotheses": [
+        "thermal expansion",
+        "mechanical backlash",
+        "load-dependent following error"
+      ],
+      "evidence": [
+        "temperature trend",
+        "position error trend",
+        "maintenance history"
+      ],
+      "safe_next_step": "Review existing records and approved diagnostic logs before proposing an isolated inspection."
+    },
+    {
+      "id": "M02",
+      "symptom": "A machine start request is unavailable without an alarm",
+      "hypotheses": [
+        "operator permission",
+        "mode selection",
+        "unmet start permissive"
+      ],
+      "evidence": [
+        "operator role",
+        "mode status",
+        "documented permissive list"
+      ],
+      "safe_next_step": "Review the authorized HMI status and documented start conditions; do not bypass permissives."
+    },
+    {
+      "id": "M03",
+      "symptom": "Increasing cyclic vibration at repeatable motion phases",
+      "hypotheses": [
+        "mechanical play",
+        "load variation",
+        "drive tuning or transmission condition"
+      ],
+      "evidence": [
+        "cycle phase",
+        "trend history",
+        "approved comparison with healthy assembly"
+      ],
+      "safe_next_step": "Compare existing trends and escalate physical checks to qualified staff under isolation."
+    }
+  ]
+}
