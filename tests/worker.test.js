@@ -41,7 +41,7 @@ test("source ambiguity and invitation precedence", () => {
 async function runtime(t) {
   const calls = [];
   const mf = new Miniflare(convertV4MiniflareOptions({cf:false,
-    modules:["worker.js","site.js","client.js","direct.js"].map(path=>({path,type:"ESModule"})),compatibilityDate:"2026-01-01",
+    modules:["worker.js","site.js","client.js","direct.js","home.js","room.js","room-client.js"].map(path=>({path,type:"ESModule"})),compatibilityDate:"2026-01-01",
     d1Databases:["STATS"], outboundService:async request => {
       calls.push(request);
       const path = new URL(request.url).pathname.split("/").pop() || "index.html";
@@ -69,7 +69,7 @@ test("workerd mirrors only allowed files and D1 keeps only aggregate categories"
   for (let i=0;i<2;i++) {
     const r = await req("/?src=email&personal=hidden-private");
     assert.equal(r.status,200);
-    assert.equal(r.headers.get("x-first-contact-tracker"),"4");
+    assert.equal(r.headers.get("x-first-contact-tracker"),"5");
     for (const h of ["etag","set-cookie"]) assert.equal(r.headers.get(h),null);
     const html = await r.text();
     assert.match(html,/Privacy: this mirror/);

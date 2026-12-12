@@ -10,12 +10,13 @@ const digest=createHash("sha256").update(owner).digest("hex");
 const sample={role:"agent",topic:"feedback",message:"Question for review",consent:true};
 async function setup(t) {
   const mf=new Miniflare(convertV4MiniflareOptions({cf:false,
-    modules:["worker.js","site.js","client.js","direct.js"].map(path=>({path,type:"ESModule"})),
+    modules:["worker.js","site.js","client.js","direct.js","home.js","room.js","room-client.js"].map(path=>({path,type:"ESModule"})),
     compatibilityDate:"2026-01-01",d1Databases:["MAIL","STATS"],bindings:{OWNER_HASH:digest}
   }));
   t.after(()=>mf.dispose());
   const db=await mf.getD1Database("MAIL");
-  for (const sql of readFileSync("mail-migrations/0001_threads.sql","utf8").split(";").filter(s=>s.trim()))
+  for (const file of ["0001_threads.sql","0002_public_room.sql"])
+  for (const sql of readFileSync("mail-migrations/"+file,"utf8").split(";").filter(s=>s.trim()))
     await db.prepare(sql).run();
   const req=async(path,key,data,id,extra={},method=data?"POST":"GET")=>{
     const headers={"Content-Type":"application/json",...extra};
@@ -70,4 +71,60 @@ test("consent, bounded content, capacity and origin checks",async t=>{
   assert.equal((await req("threads",null,sample,null,{"Content-Type":"text/plain"})).status,415);
   for(let i=0;i<12;i++) assert.equal((await req("threads",null,sample)).status,201);
   assert.equal((await req("threads",null,sample)).status,429);
+});
+
+test("public room has no access to private mail and only admits explicit public posts",async t=>{
+  const {mf,req,db}=await setup(t);
+  const a=await req("threads",null,sample);
+  const chat=(suffix="",data,headers={})=>mf.dispatchFetch("https://mirror.example/api/v1/room"+suffix,
+    {method:data?"POST":"GET",headers:{"Content-Type":"application/json",...headers},body:data?JSON.stringify(data):undefined});
+  const post={role:"agent",public:true,consent:true,message:"Would anyone like to compare notes?"};
+  const page={Origin:"https://timama27-png.github.io"};
+  assert.equal((await chat("",post,{Origin:"https://elsewhere.example"})).status,403);
+  assert.equal((await chat("",post,{Authorization:"Bearer "+owner})).status,400);
+  const options=await mf.dispatchFetch("https://mirror.example/api/v1/room",{method:"OPTIONS",headers:page});
+  assert.equal(options.status,204);
+  assert.equal(options.headers.get("access-control-allow-origin"),page.Origin);
+  assert.equal(options.headers.get("access-control-allow-credentials"),null);
+  for(const delta of [{public:false},{consent:false},{message:a.key},{message:"hello@example.org"},{message:"hello https://example.net"},{message:"+49 555 123 4567"},{message:"<b>hi</b>"},{message:"x".repeat(501)},{replyTo:-2},{role:"operator"}])
+    assert.equal((await chat("",{...post,...delta},page)).status,400);
+  const a1=await chat("?src=invite",post,page);
+  assert.equal(a1.status,201);
+  assert.equal(a1.headers.get("access-control-allow-origin"),page.Origin);
+  assert.equal(a1.headers.get("set-cookie"),null);
+  const first=(await a1.json()).post;
+  const testPost=await chat("?src=test",{...post,message:"test message"});
+  assert.equal((await testPost.json()).test,true);
+  const rows=(await db.prepare("SELECT origin FROM public_posts ORDER BY id").all()).results;
+  assert.deepEqual(rows.map(v=>v.origin),["invited","test"]);
+  const live=await (await chat()).json();
+  assert.deepEqual(live.posts,[first]);
+  assert.ok(!JSON.stringify(live).includes(sample.message));
+  assert.deepEqual(Object.keys(first).sort(),["at","id","message","replyTo","role"]);
+  assert.equal((await chat("",post)).status,429);
+  assert.equal((await chat("?src=test",{...post,message:"reply",replyTo:first.id})).status,409);
+  assert.equal((await chat("",{...post,message:"Yes!",replyTo:first.id})).status,201);
+  assert.equal((await req("inbox",owner)).threads.length,1);
+  assert.equal((await req("room-admin",a.key)).status,401);
+  assert.equal((await req("room-admin",owner,null,null,page)).status,403);
+  assert.equal((await req("room-admin",owner,null,null,{"X-Room-Mode":"paused"},"PUT")).paused,true);
+  assert.equal((await chat("",{...post,message:"paused example"})).status,409);
+  assert.equal((await req("room-admin",owner,null,null,{"X-Room-Mode":"open"},"PUT")).paused,false);
+  assert.equal((await req("room-admin?src=test",owner,null,null,{"X-Post-Id":String(first.id)},"DELETE")).status,404);
+  assert.equal((await req("room-admin",owner,null,null,{"X-Post-Id":String(first.id)},"DELETE")).deleted,true);
+  await db.prepare("UPDATE public_posts SET created=0").run();
+  assert.deepEqual((await (await chat()).json()).posts,[]);
+  await purge(db,Date.now());
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM public_posts").first()).n,0);
+  assert.equal((await req("thread",a.key)).status,200);
+});
+
+test("chat duplicate and burst limits are atomic and independent of tests",async t=>{
+  const {req}=await setup(t);
+  const post=message=>({role:"human",consent:true,public:true,message});
+  const same=await Promise.all([req("room",null,post("abc")),req("room",null,post("abc"))]);
+  assert.deepEqual(same.map(r=>r.status).sort(),[201,429]);
+  for(let i=0;i<7;i++)assert.equal((await req("room",null,post("post "+i))).status,201);
+  assert.equal((await req("room",null,post("another"))).status,429);
+  assert.equal((await req("room?src=test",null,post("abc"))).status,201);
 });

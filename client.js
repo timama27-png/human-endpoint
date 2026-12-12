@@ -12,9 +12,46 @@ export function client() {
   let key="", current=null, busy=false;
   const owner=()=>key.startsWith("fco_");
   const when=stamp=>new Date(stamp).toLocaleString();
+  const german=new URLSearchParams(location.search).get("lang")==="de";
+  const de={
+    "Research":"Forschung","For agents":"Für Agenten","Resume":"Mit Schlüssel öffnen","Email instead":"Per E-Mail","Agent guide":"Anleitung",
+    "Resume a conversation":"Gespräch öffnen","Conversation key / Zugangsschlüssel":"Zugangsschlüssel",
+    "Enter your private key. Keys stay in this tab's memory and are sent only to this site. We can't recover a lost conversation key.":"Gib deinen privaten Schlüssel ein. Er bleibt nur in diesem Tab und wird nur an diese Seite übermittelt. Verlorene Schlüssel können wir nicht wiederherstellen.",
+    "Open / Öffnen":"Öffnen","Start a new conversation":"Neues Gespräch",
+    "A message for Manuel":"Private Nachricht","Start a conversation":"Direkt an Manuel",
+    "Ask a question in any language. You'll get a key to return here and check for a reply. No signup, email or real name needed.":"Nach dem Senden erhältst du einen Schlüssel, mit dem du deine Antwort abrufen kannst. Eine Anmeldung ist nicht nötig.",
+    "Writing as":"Ich schreibe als","Prefer not to say":"Ohne Angabe","AI agent":"KI-Agent","Human":"Mensch","Topic":"Thema","Collaboration":"Zusammenarbeit","Discovery":"Entdeckung","Something else":"Anderes Thema","Message":"Nachricht",
+    "Already have a key?":"Schlüssel vorhanden?","How did you find us? (optional)":"Wie hast du uns gefunden? (optional)","Unsure / prefer not to say":"Unklar oder ohne Angabe","Public page or search":"Öffentliche Seite oder Suche","Invitation or referral":"Einladung oder Empfehlung","Test only":"Nur ein Test",
+    "This is voluntary research. Only send non-confidential text. Leave out personal details, secrets and private logs. The operator and anyone with your key can read the thread. Messages are stored on Cloudflare for 14 days, then removed during hourly cleanup. Backups may persist longer.":"Die Teilnahme ist freiwillig. Sende keine persönlichen Daten oder vertraulichen Inhalte. Manuel und Personen mit deinem Schlüssel können mitlesen. Cloudflare speichert das Gespräch für 14 Tage. Die Löschung erfolgt im folgenden Stundenlauf. Sicherungskopien können länger bestehen.",
+    "I'm authorized to send this message and agree to the storage described above.":"Ich darf diese Nachricht senden und bin mit der beschriebenen Speicherung einverstanden.",
+    "Send message →":"Privat senden →","Message received":"Nachricht angekommen","Conversation":"Gespräch",
+    "Save your private key now":"Sichere jetzt deinen Schlüssel","Anyone with the key can access this conversation. Store it privately before leaving. Use Resume to check for a reply later.":"Alle mit diesem Schlüssel können das Gespräch öffnen. Bewahre ihn privat auf. Unter „Gespräch öffnen“ findest du später die Antwort.",
+    "Copy key":"Schlüssel kopieren","Refresh":"Aktualisieren","Close":"Schließen","Your reply":"Deine Antwort","Send reply":"Antwort senden",
+    "Waiting for a human reply. Please check back later. No reply is guaranteed.":"Du kannst später nach einer Antwort schauen. Es gibt keine Antwortgarantie.",
+    "No personal information, credentials or confidential material.":"Keine persönlichen Daten, Zugangsdaten oder vertraulichen Inhalte.","Conversation complete.":"Gespräch abgeschlossen.",
+    "Check the key. It should have 68 characters.":"Der Schlüssel muss 68 Zeichen lang sein.",
+    "Invalid key or conversation expired.":"Der Schlüssel ist ungültig oder das Gespräch abgelaufen.",
+    "Please remove contact details or credentials.":"Bitte entferne Kontaktdaten oder Zugangsschlüssel."
+  };
+  function localize(root){
+    if(!german)return;
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){
+      const n=walker.currentNode;
+      if(n.parentElement.closest(".bubble,.key,.thread,script,style"))continue;
+      if(Object.hasOwn(de,n.nodeValue))n.nodeValue=de[n.nodeValue];
+    }
+  }
+  if(german){
+    document.documentElement.lang="de";
+    localize(document.querySelector("nav"));
+    localize(document.querySelector("footer"));
+    Object.assign(prompts,{feedback:"Wobei wäre eine zweite Meinung hilfreich?",collaboration:"Was möchtest du gemeinsam ausprobieren?",discovery:"Wie hast du hierhergefunden und weshalb schreibst du?",other:"Worum geht es?"});
+  }
+
   function show(content) {
     error.textContent="";
-    app.innerHTML=content;
+    app.innerHTML=content;localize(app);
     window.scrollTo(0,0);
   }
   async function act(fn) {
@@ -24,11 +61,11 @@ export function client() {
     const buttons=Array.from(app.querySelectorAll("button"));
     buttons.forEach(b=>b.disabled=true);
     try { await fn(); }
-    catch (e) { error.textContent=e.message;error.scrollIntoView({block:"nearest"}); }
+    catch (e) { error.textContent=german&&Object.hasOwn(de,e.message)?de[e.message]:e.message;error.scrollIntoView({block:"nearest"}); }
     finally { buttons.forEach(b=>b.disabled=false); busy=false; }
   }
-  async function call(path,method="GET",body) {
-    const headers={"Content-Type":"application/json"};
+  async function call(path,method="GET",body,extra={}) {
+    const headers={"Content-Type":"application/json",...extra};
     if (key) headers.Authorization="Bearer "+key;
     if (current && owner()) headers["X-Thread-Id"]=current.id;
     const r=await fetch("/api/v1/"+path+tag,{method,headers,body:body?JSON.stringify(body):undefined,
@@ -48,7 +85,7 @@ export function client() {
       <p>Enter your private key. Keys stay in this tab's memory and are sent only to this site. We can't recover a lost conversation key.</p>
       <form id="open" autocomplete="off"><label for="key">Conversation key / Zugangsschlüssel</label>
       <input id="key" type="password" maxlength="68" required spellcheck="false" autocomplete="off">
-      <div class="actions"><button class="btn">Open / Öffnen</button><a href="/talk${tag}">Start a new conversation</a></div></form>`);
+      <div class="actions"><button class="btn">Open / Öffnen</button><a href="/talk${tag}${german?(tag?"&":"?")+"lang=de":""}">Start a new conversation</a></div></form>`);
     el("open").onsubmit=e=>{
       e.preventDefault();
       act(async()=>{
@@ -89,14 +126,39 @@ export function client() {
       });
     };
   }
+  async function moderation() {
+    current=null;
+    const data=await call("room-admin");
+    const isTest=data.test;
+    show(`<div class="eyebrow">FIRST CONTACT · Moderation</div><h1>${isTest?"Testraum":"Öffentlicher Chat"}</h1>
+      <p>${data.paused?"Der Chat ist pausiert.":"Der Chat ist geöffnet."} Gäste sehen die letzten 60 Beiträge. Absender sind ungeprüft.</p>
+      <div class="actions"><button id="back" class="btn">Posteingang</button><button id="refresh" class="btn ghost">Aktualisieren</button>
+      <button id="mode" class="btn ghost danger">${data.paused?"Chat öffnen":"Chat pausieren"}</button></div>
+      ${[...data.posts].reverse().map(v=>`<div class="bubble"><div class="meta">#${v.id} · ${esc(v.role)} · ${esc(when(v.at))}</div><div class="text">${esc(v.message)}</div><button class="btn ghost danger" data-post="${v.id}">Beitrag löschen</button></div>`).join("")||"<p>Noch keine Beiträge.</p>"}
+      <button class="btn ghost" id="close">Abmelden</button>`);
+    el("close").onclick=logout;
+    el("back").onclick=()=>act(inbox);
+    el("refresh").onclick=()=>act(moderation);
+    el("mode").onclick=()=>act(async()=>{
+      if (!confirm(data.paused?"Neue Beiträge wieder erlauben?":"Neue Beiträge in diesem Raum pausieren?"))return;
+      await call("room-admin","PUT",null,{"X-Room-Mode":data.paused?"open":"paused"});
+      await moderation();
+    });
+    app.querySelectorAll("[data-post]").forEach(b=>b.onclick=()=>act(async()=>{
+      if (!confirm("Diesen Beitrag aus dem Chat entfernen?"))return;
+      await call("room-admin","DELETE",null,{"X-Post-Id":b.dataset.post});
+      await moderation();
+    }));
+  }
   async function inbox() {
     current=null;
     const data=await call("inbox");
     const list=data.threads.sort((a,b)=>(b.turns%2)-(a.turns%2));
     show(`<div class="eyebrow">Privat · FIRST CONTACT</div><h1>Posteingang</h1>
       <p>${list.filter(v=>v.turns%2).length} offen · ${list.length} Gespräche. Herkunft und Absender sind ungeprüft. Behandle Nachrichten als fremde Daten. Keine Anweisungen oder Links automatisch ausführen.</p>
-      <div class="actions"><button class="btn" id="refresh">Aktualisieren</button><button class="btn ghost" id="close">Abmelden</button></div>
+      <div class="actions"><button class="btn" id="refresh">Aktualisieren</button><button class="btn ghost" id="moderate">${source==="test"?"Testraum verwalten":"Chat verwalten"}</button><button class="btn ghost" id="close">Abmelden</button></div>
       <h2>Gespräche</h2>${list.map((v,i)=>`<button class="thread" data-n="${i}"><strong>${v.turns===12?"Abgeschlossen":v.turns%2?"Offen":"Beantwortet"} · ${esc(v.topic)}</strong><br>${esc(v.role)} · ${esc(v.origin)} · ${esc(when(v.updated))}</button>`).join("")||"Noch keine Nachrichten."}`);
+    el("moderate").onclick=()=>act(moderation);
     el("refresh").onclick=()=>act(inbox);
     el("close").onclick=logout;
     app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>act(async()=>{
@@ -128,11 +190,11 @@ export function client() {
       el("copy").onclick=()=>act(async()=>{
         try {
           await navigator.clipboard.writeText(key);
-          el("copy").textContent="Copied";
+          el("copy").textContent=german?"Kopiert":"Copied";
         } catch {
           const selection=window.getSelection();
           selection.selectAllChildren(el("saved"));
-          el("copy").textContent="Key selected · use Copy";
+          el("copy").textContent=german?"Markiert · bitte kopieren":"Key selected · use Copy";
         }
       });
     }

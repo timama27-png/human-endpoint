@@ -1,5 +1,6 @@
 import {api,base,manifest,direct,opportunities,purge} from "./direct.js";
 import {page,guide,icon} from "./site.js";
+import {roomClient} from "./room-client.js";
 import {client} from "./client.js";
 
 const origin = "https://timama27-png.github.io/human-endpoint/";
@@ -108,7 +109,7 @@ async function mirror(url, method, group) {
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
-    "X-First-Contact-Tracker": "4",
+    "X-First-Contact-Tracker": "5",
     "Cache-Control": "no-store"
   });
   const response = new Response(method === "HEAD" ? null : up.body, {status:up.status, headers});
@@ -155,6 +156,9 @@ function resource(url, method, group) {
   if (path==="/" || path==="/index.html" || path==="/talk") {
     type="text/html; charset=utf-8";
     body=page(tag,false,path==="/talk");
+  } else if (path==="/community.js") {
+    type="application/javascript; charset=utf-8";
+    body="const __name = f => f; ("+roomClient.toString()+")();";
   } else if (path==="/talk.js") {
     type="application/javascript; charset=utf-8";
     body="const __name = f => f; ("+client.toString()+")();";
@@ -173,7 +177,7 @@ function resource(url, method, group) {
     body='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+["/","/research.html","/contact.json","/llms.txt","/opportunities.json"].map(p=>"<url><loc>"+base+p+"</loc></url>").join("")+"</urlset>";
   } else return mirror(url,method,group);
   const headers=new Headers({
-    "Content-Type":type,"X-First-Contact-Tracker":"4",
+    "Content-Type":type,"X-First-Contact-Tracker":"5",
     "Cache-Control":"no-store","Referrer-Policy":"no-referrer",
     "X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY",
     "Content-Security-Policy":"default-src 'none'; img-src 'self'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
@@ -190,7 +194,7 @@ async function serve(request, env, ctx) {
     try { return await direct(request,env,group); }
     catch { return Response.json({error:"Inbox temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store"}}); }
   }
-  if (url.pathname==="/talk.js" && method!=="OTHER") return resource(url,method,group);
+  if (["/talk.js","/community.js"].includes(url.pathname) && method!=="OTHER") return resource(url,method,group);
   if (url.pathname==="/icon.svg" && method!=="OTHER") {
     return new Response(method==="HEAD"?null:icon,{headers:{
       "Content-Type":"image/svg+xml","Cache-Control":"public, max-age=86400",

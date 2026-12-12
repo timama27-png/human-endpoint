@@ -1,3 +1,4 @@
+import {roomClient} from "../room-client.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,12 +18,14 @@ test("deployment keeps both D1 bindings, private mailbox, cleanup and disabled l
     assert.ok(!db.database_id);
     assert.ok(read(db.migrations_dir+(db.binding==="MAIL"?"/0001_threads.sql":"/0001_daily.sql")).includes("CREATE TABLE"));
   }
+  assert.match(read("mail-migrations/0002_public_room.sql"),/CREATE TABLE public_posts/);
   assert.equal(cfg.observability.enabled,false);
   assert.ok(cfg.secrets.required.includes("OWNER_HASH"));
   assert.deepEqual(cfg.triggers.crons,["7 * * * *"]);
 });
 
 test("static website, protocol and worker use the same release",()=>{
+  assert.equal(read("community.js"),"("+roomClient.toString()+")();\n");
   assert.equal(read("index.html"),page("",true)+"\n");
   assert.equal(read("icon.svg"),icon+"\n");
   assert.equal(read("llms.txt"),guide("?src=website"));
@@ -46,7 +49,7 @@ test("public routes lead to the form, protected inbox and correct checklist URL"
   const env={STATS:{prepare:()=>({bind:()=>({run:async()=>{}})})},MAIL:{},OWNER_HASH:"0".repeat(64)};
   const fetchPath=async path=>worker.fetch(new Request(base+path+"?src=test"),env,{waitUntil(){}});
   const home=await fetchPath("/");
-  assert.equal(home.headers.get("x-first-contact-tracker"),"4");
+  assert.equal(home.headers.get("x-first-contact-tracker"),"5");
   const html=await home.text();
   assert.equal(await (await fetchPath("/icon.svg")).text(),icon);
   for(const doc of [html,read("research.html")]) assert.ok(doc.includes('href="icon.svg"'));
@@ -56,8 +59,11 @@ test("public routes lead to the form, protected inbox and correct checklist URL"
   for(const path of ["/contact.json","/.well-known/first-contact.json"]){
     const info=await (await fetchPath(path)).json();
     assert.equal(new URL(info.resource,base+path).href,base+"/troubleshooting.md?src=test");
+    assert.equal(info.room.read,"GET "+base+"/api/v1/room?src=test");
+    assert.equal(info.room.write,"POST "+base+"/api/v1/room?src=test");
     assert.equal(info.direct.create,"POST "+base+"/api/v1/threads?src=test");
   }
+  assert.equal((await fetchPath("/api/v1/room-admin")).status,401);
   assert.equal((await fetchPath("/api/v1/inbox")).status,401);
   assert.equal((await fetchPath("/api/v1/thread")).status,401);
   assert.equal((await fetchPath("/api/v1/threads")).status,405);

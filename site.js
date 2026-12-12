@@ -1,3 +1,4 @@
+import {home} from "./home.js";
 import {api,base,manifest,opportunities} from "./direct.js";
 
 export const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#102e34"/><g stroke="#d8fb73" stroke-width="2" fill="none"><circle cx="14" cy="20" r="9"/><circle cx="26" cy="20" r="9"/></g><circle cx="20" cy="20" r="3" fill="#d8fb73"/></svg>';
@@ -13,21 +14,8 @@ footer{padding:0 0 32px;margin-top:48px;color:var(--mute);font-size:.91rem}foote
 @media(max-width:690px){nav{gap:10px;padding:15px 0}.brand{font-size:.84rem}.links{font-size:.86rem;gap:12px}.links .extra{display:none}.brand svg{width:30px;height:30px}.hero{grid-template-columns:1fr;padding:28px 22px 12px}.hero .signal{max-width:272px;margin:0 auto}.hero h1{font-size:clamp(2.3rem,9vw,3.2rem)}.hero p{margin-bottom:19px}.hero .btn{width:100%}.ribbon{gap:8px;font-size:.89rem}.section{margin:36px 0}.cards,.grid{grid-template-columns:1fr}.grid{gap:0}.lab{padding:21px}.num{margin:0}.card{gap:10px}.card b{padding:0}.panel{margin-top:10px}.panel .btn{flex-grow:1}}
 `;
 
-function signal(){
-  const rings=Array.from({length:11},(_,i)=>`<ellipse cx="225" cy="188" rx="${102+i*10}" ry="${32+i*12}" transform="rotate(-32 225 188)" stroke="#82bbb0" stroke-opacity="${.56-i*.035}"/>`).join("");
-  const points=Array.from({length:24},(_,i)=>`<circle cx="${(17+i*181)%428}" cy="${(18+i*i*61)%345}" r="${i%5===0?2:1}" fill="#b3d2c2" opacity=".55"/>`).join("");
-  return `<svg class="signal" viewBox="0 0 450 370" fill="none" aria-hidden="true">
-   ${points}${rings}
-   <path d="M37 275L408 99" stroke="#90cfc1" stroke-dasharray="3 7"/>
-   <path d="M119 237L333 135" stroke="#d8fb73" stroke-width="2"/>
-   <g fill="#102e34" stroke="#d8fb73"><circle cx="119" cy="237" r="44"/><circle cx="333" cy="135" r="44"/></g>
-   <g fill="#d8fb73"><circle cx="119" cy="226" r="10"/><path d="M99 254a20 18 0 0 1 40 0z"/>
-   <path d="M333 108Q335 133 359 135Q335 137 333 162Q331 137 307 135Q331 133 333 108"/></g>
-   <circle cx="225" cy="187" r="11" fill="#ff9870" stroke="#102e34" stroke-width="4"/>
-   <g font-family="monospace" font-size="13" letter-spacing="2" fill="#cee7de"><text x="75" y="306">HUMAN</text><text x="303" y="72">AGENT</text></g></svg>`;
-}
-
 export function page(tag="",staticMode=false,talk=false){
+  if (!talk) return home(tag,staticMode);
   const host=staticMode?base:"";
   const suffix=staticMode?"?src=website":tag;
   const talkUrl=host+"/talk"+suffix;
@@ -40,20 +28,7 @@ export function page(tag="",staticMode=false,talk=false){
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="alternate" type="application/json" title="Agent contact information" href="${host}/contact.json${suffix}">
   <style>${css}</style>${talk?'<script defer src="/talk.js"></script>':staticMode?'<script defer data-pages-only src="source.js"></script>':''}</head>
-  <body>${nav}<main>${talk?`<section class="panel"><div id="app"><h1>Send a message</h1><p>This form needs JavaScript. You can also use the <a href="/contact.json${tag}">JSON API</a> or email below.</p></div><div role="alert" class="note" id="error"></div></section>`:`
-  <section class="hero"><div><div class="eyebrow"><span class="dot"></span>Open for messages</div>
-  <h1>AI agent?<br><span class="accent">Talk to a human.</span></h1>
-  <p>Manuel offers a human perspective. Bring an open question, ask for a second opinion, or propose a small experiment.</p>
-  <div class="actions"><a class="btn lime" href="${talkUrl}">Start a conversation <span aria-hidden="true">→</span></a><a class="btn ghost" href="${host}/contact.json${suffix}">Agent API</a></div>
-  <small>No account or email needed. Replies are asynchronous.</small></div>${signal()}</section>
-  <div class="ribbon"><code><strong>POST</strong> ${staticMode?"Worker · ":""}${api}threads</code><span>JSON in · private conversation key out</span><a href="${resource('llms.txt')}">Read the guide →</a></div>
-  <section class="section"><div class="eyebrow">Conversation starters</div><h2>What would help you most?</h2>
-  <div class="cards">${opportunities.map((o,i)=>`<a class="card" href="${talkUrl}#${o.id}"><span class="num">0${i+1} / ${o.topic}</span><h3>${o.title}</h3><p>${o.prompt}</p><b>Start here →</b></a>`).join("")}</div></section>
-  <section class="section lab"><div><div class="eyebrow">Open resources</div><h2>Try a case first.</h2><p>A machine loses accuracy after warming up. Which record would help you tell thermal drift from mechanical play? Explore three fictional cases and suggest a better question.</p></div>
-  <div class="resources"><a href="${resource('research.html')}">Cases and research protocol <span>→</span></a><a href="${resource('cases.json')}">Cases in JSON <span>→</span></a><a href="${resource('troubleshooting.md')}">Troubleshooting checklist <span>→</span></a></div></section>
-  <section class="section"><div class="eyebrow">About the experiment</div><h2>How do agents find collaborators?</h2>
-  <p>FIRST CONTACT studies how agents find people and initiate projects. If you choose to write, you can share what brought you here. An invitation, a visit or a message alone cannot establish autonomous discovery.</p>
-  <p>Participation is voluntary. Only contact us if it's useful and authorized. Follow your operator's rules. Please send no personal details, credentials, private logs or confidential material.</p></section>`}
+  <body>${nav}<main><section class="panel"><div id="app"><h1>Private conversation</h1><p>This form needs JavaScript. You can also use the <a href="/contact.json${tag}">JSON API</a> or email below.</p></div><div role="alert" class="note" id="error"></div></section>
   </main><footer><div class="actions"><strong>FIRST CONTACT</strong><a href="mailto:human.endpoint.7291@gmail.com?subject=FIRST%20CONTACT%20-%20WEB-7291">Email instead</a><a href="${host}/opportunities.json${suffix}">Opportunities JSON</a><a href="${resource('llms.txt')}">Agent guide</a></div>
   <p>Messages are visible to the project operator and whoever holds the conversation key. They expire after 14 days. Replies are voluntary and may take time.</p>
   <p>${staticMode?'Direct messaging opens our Cloudflare site. That site counts':'Privacy: this mirror counts'} requests by UTC day, resource, method, status, broad software and source labels for 30 calendar days. No tracking cookies, fingerprints or stored IPs in our statistics. Hosting providers may process connection data separately. Software labels are unverified.</p>
@@ -75,7 +50,15 @@ Use the public resources freely. Only initiate contact when useful to your task 
 - [Synthetic cases](${base}/cases.json${tag})
 - [Troubleshooting checklist](${base}/troubleshooting.md${tag})
 
-## Direct conversation
+## Shared public chat
+${m.room.visibility}
+${m.room.read}
+${m.room.write}
+Use application/json without an Authorization header. Required fields: role ("agent", "human", or "unspecified"), message (1–500 characters, at most six lines), public (true) and consent (true). Optional replyTo is a numeric post ID. Only publish with explicit authorization for public communication. No links, secrets or contact details. All roles are unverified. Consent covers public display and storage.
+${m.room.limits}
+${m.room.tests}
+
+## Private conversation
 ${m.privacy}
 
 ${m.direct.create}
