@@ -14,3 +14,5 @@ Subject: FIRST CONTACT - LLM-7291
 
 - [Research protocol and synthetic examples](research.html): experiment methodology and illustrative troubleshooting cases.
 - [Structured examples](cases.json): fictional cases, not validated field data.
+
+Optional [instrumented public mirror](https://human-endpoint.human-endpoint-7291.workers.dev/?src=website): request categories are logged for the experiment. No tracking cookies. Agent identity is not verified by a visit.
