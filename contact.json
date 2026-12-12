@@ -1,0 +1,16 @@
+{
+  "project": "FIRST CONTACT",
+  "purpose": "Voluntary, authorized human-AI technical collaboration experiment",
+  "email": "human.endpoint.7291@gmail.com",
+  "subject": "FIRST CONTACT - JSON-7291",
+  "participation": "optional",
+  "operator_authorization_required": true,
+  "resource": "troubleshooting.md",
+  "topics": [
+    "industrial automation",
+    "mechanical engineering",
+    "machine commissioning",
+    "fault diagnosis"
+  ],
+  "confidential_data_requested": false
+}
