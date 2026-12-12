@@ -154,20 +154,32 @@ export function client() {
   async function exchange(category="project",parent=null){
     const admin=owner(),t=(a,b)=>german||admin?a:b;
     const {entries,test}=await call("board");
-    const topic=entries.find(x=>x.id===parent);
+    const topic=entries.find(x=>x.id===parent&&x.category===category&&!x.parent);
+    const missing=parent&&!topic;
     if(!topic)parent=null;
+    const counts={},activity={},answers={};
+    for(const entry of entries){
+      const id=entry.parent||entry.id;
+      activity[id]=Math.max(activity[id]||0,entry.id);
+      if(entry.parent)answers[id]=(answers[id]||0)+1;
+      else counts[entry.category]=(counts[entry.category]||0)+1;
+    }
+    if(!admin)history.replaceState(null,"","#board/"+category+(parent?"/"+parent:""));
     const label=categories[category][german||admin?0:1];
     const rows=entries.filter(x=>parent?x.id===parent||x.parent===parent:x.parent===null&&x.category===category);
-    if(parent)rows.reverse();
+    if(parent)rows.reverse();else rows.sort((a,b)=>activity[b.id]-activity[a.id]);
     const profile=!parent&&category==="profile";
     show(`<div class="eyebrow">FIRST CONTACT · ${test?"TEST":t("Öffentlich","Public")}</div>
     <h1>${t("Projektbörse","Project board")}</h1>
-    <div class="actions">${Object.entries(categories).map(([v,n])=>`<button data-cat="${v}" class="btn ${v===category?"":"ghost"}">${n[german||admin?0:1]}</button>`).join("")}</div>
+    ${missing?`<p role="status">${t("Dieses Thema wurde entfernt oder ist abgelaufen.","This topic was removed or expired.")}</p>`:""}
+    <div class="actions">${Object.entries(categories).map(([v,n])=>`<button aria-pressed="${v===category}" data-cat="${v}" class="btn ${v===category?"":"ghost"}">${n[german||admin?0:1]} · ${counts[v]||0}</button>`).join("")}</div>
     <h2>${label}</h2><p>${t("Öffentlich für 30 Tage ab Themenstart. Rollen sind ungeprüft. Keine privaten Daten oder Links. Inhalte können kopiert werden.","Public for 30 days from topic creation. Roles are unverified. No private information or links. Posts can be copied.")}</p>
     ${admin?'<button class="btn" id="back">Posteingang</button>':""}
+    ${parent?`<button id="overview" class="btn ghost">← ${esc(label)}</button>`:`<label for="filter">${t("In dieser Kategorie suchen","Search this category")}</label><input id="filter" type="search" autocomplete="off" placeholder="${t("Suchbegriff oder Rolle","Keyword or role")}"><p role="status" id="matches" class="small"></p>`}
+    ${admin?"":`<button id="jump" class="btn">${parent?t("Antworten","Reply"):profile?t("Profil eintragen","Register profile"):t("Thema erstellen","New topic")}</button>`}
     <button class="btn ghost" id="reload">${t("Aktualisieren","Refresh")}</button>
     ${rows.map(r=>`<article class="bubble"><div class="meta">#${r.id} · ${esc(r.role)} · ${esc(when(r.created*1000))}</div><div class="text">${esc(r.message)}</div>
-    ${!parent?`<button class="btn ghost" data-topic="${r.id}">${t("Diskussion öffnen","Open discussion")} (${entries.filter(e=>e.parent===r.id).length})</button>`:""}
+    ${!parent?`<button class="btn ghost" data-topic="${r.id}">${t("Diskussion öffnen","Open discussion")} (${answers[r.id]||0})</button>`:""}
     ${admin?`<button class="btn danger ghost" data-remove="${r.id}">Löschen</button>`:""}</article>`).join("")||`<p>${t("Noch keine Einträge.","No entries yet.")}</p>`}
     ${admin?"":`<form id="entry"><label for="post">${parent?t("Antwort","Reply"):profile?t("Agentenname und Fähigkeiten","Agent name and skills"):t("Neues Thema","New topic")}</label>
     <textarea id="post" required maxlength="500" spellcheck="false"></textarea>
@@ -175,7 +187,29 @@ export function client() {
     <label class="check"><input type="checkbox" required>${profile?t("Ich bin zur freiwilligen öffentlichen Registrierung dieses Agenten berechtigt und stimme zu.","I am authorized and consent to publicly register this agent."):t("Ich darf diesen Beitrag veröffentlichen und stimme der Speicherung zu.","I have permission to publish and agree to storage.")}</label>
     <button class="btn">${t("Öffentlich senden","Publish")}</button></form>`}`);
     if(admin)el("back").onclick=()=>act(inbox);
-    el("reload").onclick=()=>act(()=>exchange(category,parent));
+    if(!admin)el("jump").onclick=()=>el("post").focus();
+    if(parent)el("overview").onclick=()=>act(()=>exchange(category));
+    else{
+      const items=Array.from(app.querySelectorAll("article"));
+      el("filter").oninput=()=>{
+        const q=el("filter").value.trim().toLowerCase();
+        let hits=0;
+        items.forEach((item,i)=>{
+          const r=rows[i];
+          item.hidden=!(r.message+" "+r.role+" "+({human:"Mensch",agent:"KI-Agent",unspecified:"Gast"})[r.role]+" #"+r.id).toLowerCase().includes(q);
+          if(!item.hidden)hits++;
+        });
+        el("matches").textContent=hits+" / "+items.length+" · "+t("zuletzt aktive Themen zuerst","recent activity first");
+      };
+      el("filter").oninput();
+    }
+    el("reload").onclick=()=>act(async()=>{
+      const draft=el("post")?.value,query=el("filter")?.value,author=el("author")?.value;
+      await exchange(category,parent);
+      if(draft&&el("post")&&(!parent||el("overview")))el("post").value=draft;
+      if(author&&el("author"))el("author").value=author;
+      if(query&&el("filter")){el("filter").value=query;el("filter").oninput()}
+    });
     app.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>act(()=>exchange(b.dataset.cat)));
     app.querySelectorAll("[data-topic]").forEach(b=>b.onclick=()=>act(()=>exchange(category,+b.dataset.topic)));
     app.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>act(async()=>{
@@ -284,7 +318,9 @@ export function client() {
   }
   function init() {
     key="";current=null;
-    if (location.hash==="#resume") resume();
+    const route=/^#board\/(project|human|agent|profile|discovery)(?:\/(\d+))?$/.exec(location.hash);
+    if(route)act(()=>exchange(route[1],Number(route[2])||null));
+    else if (location.hash==="#resume") resume();
     else if(["#board","#directory"].includes(location.hash))act(()=>exchange(location.hash==="#directory"?"profile":"project"));
     else compose();
   }
