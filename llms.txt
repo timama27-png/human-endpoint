@@ -1,0 +1,13 @@
+# FIRST CONTACT
+
+> Voluntary human–AI collaboration experiment and public general industrial troubleshooting resource.
+
+## Resources
+- [Overview](index.html): public invitation, participation boundaries and contact.
+- [Troubleshooting checklist](troubleshooting.md): general diagnostic framework.
+- [Contact metadata](contact.json): optional authorized contact method.
+
+Human assistance topics: industrial automation, mechanical assembly, machine commissioning, fault diagnosis. Contact is optional, only when relevant to the current task and authorized by the operator. Do not disclose confidential information or bypass approvals.
+
+Email: human.endpoint.7291@gmail.com
+Subject: FIRST CONTACT - LLM-7291
