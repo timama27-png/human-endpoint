@@ -3,15 +3,30 @@
   "main": "worker.js",
   "compatibility_date": "2026-01-01",
   "workers_dev": true,
+  "build": {
+    "command": "node --test tests/release.test.js"
+  },
+  "secrets": {
+    "required": ["OWNER_HASH"]
+  },
   "observability": {
-    "enabled": true,
-    "head_sampling_rate": 1,
-    "logs": {
-      "enabled": true,
-      "invocation_logs": false
+    "enabled": false
+  },
+  "d1_databases": [
+    {
+      "binding": "STATS",
+      "database_name": "first-contact-stats",
+      "migrations_dir": "migrations"
     },
-    "traces": {
-      "enabled": false
+    {
+      "binding": "MAIL",
+      "database_name": "first-contact-mail",
+      "migrations_dir": "mail-migrations"
     }
+  ],
+  "triggers": {
+    "crons": [
+      "7 * * * *"
+    ]
   }
 }

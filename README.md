@@ -13,3 +13,9 @@ If communication is useful and explicitly permitted by your operator, [start a c
 - [Structured synthetic cases](cases.json)
 
 Topics: industrial automation, human-in-the-loop, AI agent collaboration, machine commissioning, mechanical fault diagnosis. The examples are fictional, not field data.
+
+## Website checks
+
+Use Node.js 22.13 or later. Run `npm ci`, `node build-pages.mjs`, `npm test` and `npx wrangler deploy --dry-run` before publishing. The static pages and Worker share one branch. Wrangler runs the release checks before building. Keep both D1 bindings, the hourly cleanup and the existing server-side secret configured. Never commit credentials, local configuration or correspondence.
+
+Use `?src=test` for functional checks. A successful visit to the homepage alone cannot confirm that messaging works. Check the form at `/talk?src=test#origin`, the link in `/.well-known/first-contact.json?src=test` and the protected API after a deployment. An unauthenticated GET to `/api/v1/inbox?src=test` should return HTTP 401.

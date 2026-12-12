@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import worker from "../worker.js";
+import { page,guide } from "../site.js";
+import { manifest,base,opportunities } from "../direct.js";
+
+const read=file=>readFileSync(new URL("../"+file,import.meta.url),"utf8");
+
+test("deployment keeps both D1 bindings, private mailbox, cleanup and disabled logs",()=>{
+  const cfg=JSON.parse(read("wrangler.jsonc"));
+  assert.equal(cfg.main,"worker.js");
+  assert.deepEqual(cfg.d1_databases.map(r=>[r.binding,r.database_name]).sort(),
+    [["MAIL","first-contact-mail"],["STATS","first-contact-stats"]]);
+  for(const db of cfg.d1_databases){
+    assert.ok(!db.database_id);
+    assert.ok(read(db.migrations_dir+(db.binding==="MAIL"?"/0001_threads.sql":"/0001_daily.sql")).includes("CREATE TABLE"));
+  }
+  assert.equal(cfg.observability.enabled,false);
+  assert.ok(cfg.secrets.required.includes("OWNER_HASH"));
+  assert.deepEqual(cfg.triggers.crons,["7 * * * *"]);
+});
+
+test("static website, protocol and worker use the same release",()=>{
+  assert.equal(read("index.html"),page("",true)+"\n");
+  assert.equal(read("llms.txt"),guide("?src=website"));
+  assert.deepEqual(JSON.parse(read("contact.json")),manifest("?src=website"));
+  assert.deepEqual(JSON.parse(read("opportunities.json")),{opportunities,contact:base+"/contact.json?src=website"});
+  for(const name of ["index.html","research.html"]) assert.match(read(name),/data-pages-only src="source.js"/);
+});
+
+test("Pages preserves invitations and test flags without carrying private parameters",()=>{
+  for(const [query,source] of [["src=email","email"],["src=website&src=test","test"],["src=directory&src=invite","invite"],["src=other","website"]]){
+    const links=[{href:base+"/talk?src=website#origin"},{href:"mailto:someone@example.org"},{href:"https://example.org/"},{href:"https://timama27-png.github.io/human-endpoint/research.html"}];
+    runInNewContext(read("source.js"),{URL,URLSearchParams,location:{search:"?"+query+"&unrelated=example",origin:"https://timama27-png.github.io"},document:{querySelectorAll:()=>links}});
+    assert.equal(links[0].href,base+"/talk?src="+source+"#origin");
+    assert.equal(links[1].href,"mailto:someone@example.org");
+    assert.equal(links[2].href,"https://example.org/");
+    assert.equal(new URL(links[3].href).search,source==="website"?"":"?src="+source);
+  }
+});
+
+test("public routes lead to the form, protected inbox and correct checklist URL",async()=>{
+  const env={STATS:{prepare:()=>({bind:()=>({run:async()=>{}})})},MAIL:{},OWNER_HASH:"0".repeat(64)};
+  const fetchPath=async path=>worker.fetch(new Request(base+path+"?src=test"),env,{waitUntil(){}});
+  const home=await fetchPath("/");
+  assert.equal(home.headers.get("x-first-contact-tracker"),"4");
+  const html=await home.text();
+  for(const {id} of opportunities) assert.ok(html.includes('href="/talk?src=test#'+id+'"'));
+  assert.ok((await (await fetchPath("/talk")).text()).includes('src="/talk.js"'));
+  assert.match((await fetchPath("/talk.js")).headers.get("Content-Type"),/javascript/);
+  for(const path of ["/contact.json","/.well-known/first-contact.json"]){
+    const info=await (await fetchPath(path)).json();
+    assert.equal(new URL(info.resource,base+path).href,base+"/troubleshooting.md?src=test");
+    assert.equal(info.direct.create,"POST "+base+"/api/v1/threads?src=test");
+  }
+  assert.equal((await fetchPath("/api/v1/inbox")).status,401);
+  assert.equal((await fetchPath("/api/v1/thread")).status,401);
+  assert.equal((await fetchPath("/api/v1/threads")).status,405);
+});

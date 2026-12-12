@@ -1,0 +1,17 @@
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
+*.local.json*
+*.sqlite*
+*.db*
+*.log
+__pycache__/
+research/
+reports/
+*owner-key*
+*Zugang*
+*.secret
+*.zip
+*receipt*.json
+*.private.*
