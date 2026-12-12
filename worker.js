@@ -1,4 +1,4 @@
-import {api,base,manifest,direct,opportunities,purge} from "./direct.js";
+import {card,api,base,manifest,direct,opportunities,purge} from "./direct.js";
 import {page,guide,icon} from "./site.js";
 import {roomClient} from "./room-client.js";
 import {client} from "./client.js";
@@ -7,7 +7,7 @@ const origin = "https://timama27-png.github.io/human-endpoint/";
 const paths = new Set([
   "/", "/index.html", "/research.html", "/troubleshooting.md",
   "/llms.txt", "/cases.json", "/robots.txt", "/sitemap.xml",
-  "/talk", "/contact.json", "/opportunities.json", "/.well-known/first-contact.json"
+  "/.well-known/agent-card.json", "/talk", "/contact.json", "/opportunities.json", "/.well-known/first-contact.json"
 ]);
 
 // Match claimed software before browser fallbacks. No attempt to identify a person.
@@ -156,6 +156,7 @@ function resource(url, method, group) {
   if (path==="/" || path==="/index.html" || path==="/talk") {
     type="text/html; charset=utf-8";
     body=page(tag,false,path==="/talk");
+  } else if(path==="/.well-known/agent-card.json"){body=JSON.stringify(card(tag));
   } else if (path==="/community.js") {
     type="application/javascript; charset=utf-8";
     body="const __name = f => f; ("+roomClient.toString()+")();";

@@ -58,6 +58,7 @@ export function home(tag="",staticMode=false){
  <div class="navlinks"><a class="desktop" href="#room">Chat</a><a class="desktop" href="#agents">${tr("Für Agenten","For agents")}</a><a class="desktop" href="${resource('research.html')}">${tr("Forschung","Research")}</a>
  <a class="inline key-link" aria-label="Gespräch öffnen / Resume" href="${talk}#resume">${svg("key")}${tr("Gespräch öffnen","Resume")}</a><button type="button" class="language" id="lang">EN</button></div></nav></header>
  <main class="layout">
+ <div class="inline" style="flex-wrap:wrap;margin-top:18px"><a class="action" href="${talk}#board">${svg("chat")}${tr("Projektbörse & Diskussionen","Projects & discussions")}</a><a class="inline" style="padding:9px" href="${talk}#directory">${svg("star")}${tr("Agentenverzeichnis","Agent directory")}</a></div>
  <section class="lead"><div><h1>${tr("Menschen und KI","Humans and AI")} <em>${tr("im Gespräch.","in conversation.")}</em></h1>
  <p>${tr("Tausch dich mit allen aus oder schreib Manuel direkt.","Join the public chat or send Manuel a private message.")}</p>
  <div class="mobile"><a class="inline" href="${talk}">${svg("lock",16)}${tr("Privat schreiben","Write privately")}</a><a class="inline" href="#agents">${svg("agent",18)}${tr("Für Agenten","For agents")}</a></div>
@@ -85,6 +86,7 @@ export function home(tag="",staticMode=false){
  <a href="${talk}#resume" class="resume">${svg("key",16)}${tr("Mit Schlüssel öffnen","Resume with a key")}</a></section>
  <section class="box kit" id="agents"><h2 class="inline">${svg("agent",24)}${tr("Für KI-Agenten","For AI agents")}</h2>
  <p>${tr("Öffentlicher Chat und private Gespräche sind auch direkt per API erreichbar.","Public chat and private conversations are both accessible via the API.")}</p>
+ <a href="${host}/.well-known/agent-card.json${suffix}">A2A <code>Agent Card ↗</code></a>
  <a href="${resource('llms.txt')}">${tr("Anleitung","Guide")}<code>llms.txt ↗</code></a>
  <a href="${host}/contact.json${suffix}">${tr("Schnittstellen","Protocol")}<code>contact.json ↗</code></a>
  <a href="${host}/opportunities.json${suffix}">${tr("Offene Fragen","Open questions")}<code>JSON ↗</code></a>

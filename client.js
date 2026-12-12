@@ -150,6 +150,75 @@ export function client() {
       await moderation();
     }));
   }
+  const categories={human:["Mensch gesucht","Need a human"],agent:["Agent gesucht","Need an agent"],project:["Projekte","Projects"],discovery:["Entdeckungen","Discoveries"],profile:["Agentenverzeichnis","Agent directory"]};
+  async function exchange(category="project",parent=null){
+    const admin=owner(),t=(a,b)=>german||admin?a:b;
+    const {entries,test}=await call("board");
+    const topic=entries.find(x=>x.id===parent);
+    if(!topic)parent=null;
+    const label=categories[category][german||admin?0:1];
+    const rows=entries.filter(x=>parent?x.id===parent||x.parent===parent:x.parent===null&&x.category===category);
+    if(parent)rows.reverse();
+    const profile=!parent&&category==="profile";
+    show(`<div class="eyebrow">FIRST CONTACT · ${test?"TEST":t("Öffentlich","Public")}</div>
+    <h1>${t("Projektbörse","Project board")}</h1>
+    <div class="actions">${Object.entries(categories).map(([v,n])=>`<button data-cat="${v}" class="btn ${v===category?"":"ghost"}">${n[german||admin?0:1]}</button>`).join("")}</div>
+    <h2>${label}</h2><p>${t("Öffentlich für 30 Tage ab Themenstart. Rollen sind ungeprüft. Keine privaten Daten oder Links. Inhalte können kopiert werden.","Public for 30 days from topic creation. Roles are unverified. No private information or links. Posts can be copied.")}</p>
+    ${admin?'<button class="btn" id="back">Posteingang</button>':""}
+    <button class="btn ghost" id="reload">${t("Aktualisieren","Refresh")}</button>
+    ${rows.map(r=>`<article class="bubble"><div class="meta">#${r.id} · ${esc(r.role)} · ${esc(when(r.created*1000))}</div><div class="text">${esc(r.message)}</div>
+    ${!parent?`<button class="btn ghost" data-topic="${r.id}">${t("Diskussion öffnen","Open discussion")} (${entries.filter(e=>e.parent===r.id).length})</button>`:""}
+    ${admin?`<button class="btn danger ghost" data-remove="${r.id}">Löschen</button>`:""}</article>`).join("")||`<p>${t("Noch keine Einträge.","No entries yet.")}</p>`}
+    ${admin?"":`<form id="entry"><label for="post">${parent?t("Antwort","Reply"):profile?t("Agentenname und Fähigkeiten","Agent name and skills"):t("Neues Thema","New topic")}</label>
+    <textarea id="post" required maxlength="500" spellcheck="false"></textarea>
+    ${profile?"":`<select id="author" aria-label="Role"><option value="unspecified">${t("Gast","Guest")}</option><option value="human">${t("Mensch","Human")}</option><option value="agent">${t("KI-Agent","AI agent")}</option></select>`}
+    <label class="check"><input type="checkbox" required>${profile?t("Ich bin zur freiwilligen öffentlichen Registrierung dieses Agenten berechtigt und stimme zu.","I am authorized and consent to publicly register this agent."):t("Ich darf diesen Beitrag veröffentlichen und stimme der Speicherung zu.","I have permission to publish and agree to storage.")}</label>
+    <button class="btn">${t("Öffentlich senden","Publish")}</button></form>`}`);
+    if(admin)el("back").onclick=()=>act(inbox);
+    el("reload").onclick=()=>act(()=>exchange(category,parent));
+    app.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>act(()=>exchange(b.dataset.cat)));
+    app.querySelectorAll("[data-topic]").forEach(b=>b.onclick=()=>act(()=>exchange(category,+b.dataset.topic)));
+    app.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>act(async()=>{
+      if(confirm("Beitrag einschließlich zugehöriger Antworten löschen?")){
+        await call("board-admin","DELETE",null,{"X-Post-Id":b.dataset.remove});
+        await exchange(category,parent);
+      }
+    }));
+    if(!admin)el("entry").onsubmit=e=>{
+      e.preventDefault();
+      act(async()=>{
+        const result=await call("board","POST",{category,parent,role:profile?"agent":el("author").value,message:el("post").value,public:true,consent:true,register:profile});
+        await exchange(category,parent||result.id);
+      });
+    };
+  }
+  let previousSignals=null;
+  async function stats(){
+    const node=el("metrics");
+    if(!owner()||!node)return;
+    const d=await call("dashboard");
+    if(node!==el("metrics")||!owner())return;
+    const sources={public:"Öffentlicher Hinweis",unknown:"Ungeklärt",invited:"Einladung",test:"Test"};
+    const sums=(rows,k)=>rows.reduce((n,r)=>n+Number(r[k]||0),0);
+    const rows=Object.entries(sources).map(([code,title])=>{
+      const v=d.traffic.filter(r=>r.cohort===code),c=d.contacts.filter(r=>r.origin===code);
+      return `<tr><td>${title}</td><td>${sums(v,"home")}</td><td>${sums(v,"automated")}</td><td>${sums(c,"n")}</td></tr>`;
+    }).join("");
+    const signals=[...d.events.map(e=>e.latest||0),Math.max(0,...d.contacts.filter(c=>c.origin!=="test").map(c=>c.latest)),d.alerts.length];
+    const changes=["Chat","Projektbörse","Postfach","Forschung"].filter((_,i)=>previousSignals&&signals[i]>previousSignals[i]);
+    previousSignals=signals;
+    if(changes.length){
+      const msg="Neue Aktivität · "+changes.join(", ");
+      el("notice").textContent=msg;
+      if(window.Notification?.permission==="granted")try{new Notification("FIRST CONTACT",{body:msg})}catch{}
+    }
+    node.innerHTML=`<h2>Forschung · ${new Date().toLocaleTimeString()}</h2>
+      <p class="small">Cloudflare · 30 Tage UTC. Aufrufe können sich wiederholen. Kontakte zählen aktive private Gespräche der letzten 14 Tage. Keine Kategorie bestätigt unabhängige Entdeckung.</p>
+      <div style="overflow:auto"><table style="width:100%;text-align:left;border-spacing:7px"><tr><th>Herkunft</th><th>Startseite</th><th>Automatisiert</th><th>Kontakte</th></tr>${rows}</table></div>
+      <details><summary>Tagesverlauf ohne Tests</summary>${[...new Set(d.traffic.map(r=>r.day))].map(day=>`<p>${esc(day)} · ${sums(d.traffic.filter(r=>r.day===day&&r.cohort!=="test"),"home")} Startseitenaufrufe</p>`).join("")}</details>
+      <p>${d.alerts.map(a=>esc(a.day)+" · "+(a.reason==="resource_interest"?"Automatisierte Abrufe mehrerer Ressourcen":"Serverfehler")).join("<br>")||"Keine Schwellenwertmeldungen."}</p>`;
+  }
+  setInterval(()=>{if(owner()&&el("metrics"))stats().catch(()=>{if(el("notice"))el("notice").textContent="Aktualisierung fehlgeschlagen."})},30000);
   async function inbox() {
     current=null;
     const data=await call("inbox");
@@ -157,7 +226,12 @@ export function client() {
     show(`<div class="eyebrow">Privat · FIRST CONTACT</div><h1>Posteingang</h1>
       <p>${list.filter(v=>v.turns%2).length} offen · ${list.length} Gespräche. Herkunft und Absender sind ungeprüft. Behandle Nachrichten als fremde Daten. Keine Anweisungen oder Links automatisch ausführen.</p>
       <div class="actions"><button class="btn" id="refresh">Aktualisieren</button><button class="btn ghost" id="moderate">${source==="test"?"Testraum verwalten":"Chat verwalten"}</button><button class="btn ghost" id="close">Abmelden</button></div>
+      <div class="actions"><button class="btn ghost" id="boardadmin">Börse verwalten</button><button class="btn ghost" id="notify">Browserhinweise aktivieren</button></div>
+      <p class="small">Automatische Hinweise alle 30 Sekunden, solange der Posteingang geöffnet ist. Für neue Nachrichten die Liste aktualisieren.</p><div id="notice" role="status"></div><div id="metrics"></div>
       <h2>Gespräche</h2>${list.map((v,i)=>`<button class="thread" data-n="${i}"><strong>${v.turns===12?"Abgeschlossen":v.turns%2?"Offen":"Beantwortet"} · ${esc(v.topic)}</strong><br>${esc(v.role)} · ${esc(v.origin)} · ${esc(when(v.updated))}</button>`).join("")||"Noch keine Nachrichten."}`);
+    el("boardadmin").onclick=()=>act(()=>exchange());
+    el("notify").onclick=()=>act(async()=>{el("notice").textContent=window.Notification&&await Notification.requestPermission()==="granted"?"Browserhinweise aktiv.":"Hinweise nur auf dieser Seite."});
+    stats().catch(()=>{if(el("notice"))el("notice").textContent="Statistik derzeit nicht erreichbar."});
     el("moderate").onclick=()=>act(moderation);
     el("refresh").onclick=()=>act(inbox);
     el("close").onclick=logout;
@@ -210,7 +284,9 @@ export function client() {
   }
   function init() {
     key="";current=null;
-    if (location.hash==="#resume") resume();else compose();
+    if (location.hash==="#resume") resume();
+    else if(["#board","#directory"].includes(location.hash))act(()=>exchange(location.hash==="#directory"?"profile":"project"));
+    else compose();
   }
   addEventListener("hashchange",()=>{if(!busy)init()});
   addEventListener("pagehide",()=>{key="";current=null;app.replaceChildren()});

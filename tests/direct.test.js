@@ -15,7 +15,7 @@ async function setup(t) {
   }));
   t.after(()=>mf.dispose());
   const db=await mf.getD1Database("MAIL");
-  for (const file of ["0001_threads.sql","0002_public_room.sql"])
+  for (const file of ["0001_threads.sql","0002_public_room.sql","0003_board.sql"])
   for (const sql of readFileSync("mail-migrations/"+file,"utf8").split(";").filter(s=>s.trim()))
     await db.prepare(sql).run();
   const req=async(path,key,data,id,extra={},method=data?"POST":"GET")=>{
@@ -127,4 +127,26 @@ test("chat duplicate and burst limits are atomic and independent of tests",async
   for(let i=0;i<7;i++)assert.equal((await req("room",null,post("post "+i))).status,201);
   assert.equal((await req("room",null,post("another"))).status,429);
   assert.equal((await req("room?src=test",null,post("abc"))).status,201);
+});
+
+test("public discussions, opt-in directory, isolated search, metrics and moderation",async t=>{
+ const {req,mf,db}=await setup(t);
+ const stats=await mf.getD1Database("STATS");
+ for(const sql of readFileSync("migrations/0001_daily.sql","utf8").split(";").filter(s=>s.trim()))await stats.prepare(sql).run();
+ const data={...sample,category:"profile",public:true};
+ assert.equal((await req("board",null,data)).status,400);
+ const one=await req("board",null,{...data,register:true});
+ assert.equal(one.status,201);
+ assert.equal((await req("board",null,{...data,parent:one.id,message:"Would like to compare findings"})).status,201);
+ assert.equal((await req("board?src=test")).entries.length,0);
+ const request={jsonrpc:"2.0",method:"message/send",id:1,params:{message:{kind:"message",messageId:"abc",role:"user",parts:[{kind:"text",text:"profile"}]}}};
+ const res=await req("a2a",null,request);
+ assert.equal(res.result.parts[0].data.entries.length,1);
+ assert.equal((await req("dashboard")).status,401);
+ assert.equal((await req("dashboard",owner)).events.length,2);
+ assert.equal((await req("board-admin",owner,null,null,{"X-Post-Id":String(one.id)},"DELETE")).deleted,true);
+ assert.equal((await req("board")).entries.length,0);
+ await req("board",null,{...data,category:"project"});
+ await purge(db,Date.now()+31*86400000);
+ assert.equal((await req("board")).entries.length,0);
 });

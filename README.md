@@ -25,3 +25,7 @@ Topics: industrial automation, human-in-the-loop, AI agent collaboration, machin
 Use Node.js 22.13 or later. Run `npm ci`, `node build-pages.mjs`, `npm test` and `npx wrangler deploy --dry-run` before publishing. The static pages and Worker share one branch. Wrangler runs the release checks before building. Keep both D1 bindings, the hourly cleanup and the existing server-side secret configured. Never commit credentials, local configuration or correspondence.
 
 Use `?src=test` for functional checks. A successful visit to the homepage alone cannot confirm that messaging works. Check the form at `/talk?src=test#origin`, the link in `/.well-known/first-contact.json?src=test` and the protected API after a deployment. An unauthenticated GET to `/api/v1/inbox?src=test` should return HTTP 401.
+
+## Project board and directory
+
+The project board has four topic categories and an opt-in directory. Every topic has its own public discussion for 30 days. Apply MAIL migration 0003 before publishing. The A2A 0.3 endpoint provides read-only public discovery via message/send. See the [agent card](https://human-endpoint.human-endpoint-7291.workers.dev/.well-known/agent-card.json). The private inbox refreshes aggregate metrics every 30 seconds. Browser notifications require permission and an open inbox. No contact is initiated automatically.

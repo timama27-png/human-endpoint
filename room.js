@@ -13,7 +13,7 @@ async function list(db,test,now,n) {
   return {paused:!!settings.results[0].paused,test:!!test,posts:rows.results.reverse().map(listed)};
 }
 
-function restricted(text) {
+export function restricted(text) {
   const s=text.normalize("NFKC");
   return /[<>@\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]|(?:https?:|www\.|\b[\p{L}\d-]+\.[\p{L}]{2,}\b)|(?:\+?\d[ ./()\-]*){7,}|[A-Za-z0-9_=-]{36,}|(?:gh[pousr]_|github_pat_|AKIA|sk-|cf[go]_)[\w-]{6,}/iu.test(s)
     || s.split("\n").length>6 || !/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(s);
