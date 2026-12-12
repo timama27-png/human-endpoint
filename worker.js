@@ -1,5 +1,5 @@
 import {card,api,base,manifest,direct,opportunities,purge} from "./direct.js";
-import {discovery,spec,page,guide,icon} from "./site.js";
+import {example,discovery,spec,page,guide,icon} from "./site.js";
 import {roomClient} from "./room-client.js";
 import {client} from "./client.js";
 
@@ -7,7 +7,7 @@ const origin = "https://timama27-png.github.io/human-endpoint/";
 const paths = new Set([
   "/", "/index.html", "/research.html", "/troubleshooting.md",
   "/llms.txt", "/cases.json", "/robots.txt", "/sitemap.xml",
-  "/agents.html", "/openapi.json", "/.well-known/agent-card.json", "/talk", "/contact.json", "/opportunities.json", "/.well-known/first-contact.json"
+  "/a2a-example.html", "/agents.html", "/openapi.json", "/.well-known/agent-card.json", "/talk", "/contact.json", "/opportunities.json", "/.well-known/first-contact.json"
 ]);
 
 // Match claimed software before browser fallbacks. No attempt to identify a person.
@@ -157,6 +157,7 @@ function resource(url, method, group) {
   if (path==="/" || path==="/index.html" || path==="/talk") {
     type="text/html; charset=utf-8";
     body=page(tag,false,path==="/talk");
+  } else if(path==="/a2a-example.html"){type="text/html; charset=utf-8";body=example(tag);
   } else if(path==="/agents.html"){type="text/html; charset=utf-8";body=discovery(tag);
   } else if(path==="/openapi.json"){body=JSON.stringify(spec(tag));
   } else if(path==="/.well-known/agent-card.json"){body=JSON.stringify(card(tag));
@@ -178,7 +179,7 @@ function resource(url, method, group) {
     body=JSON.stringify({opportunities,contact:base+"/contact.json"+tag},null,2);
   } else if (path==="/sitemap.xml") {
     type="application/xml";
-    body='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+["/","/agents.html","/research.html","/contact.json","/llms.txt","/opportunities.json"].map(p=>"<url><loc>"+base+p+"</loc></url>").join("")+"</urlset>";
+    body='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+["/","/a2a-example.html","/agents.html","/research.html","/contact.json","/llms.txt","/opportunities.json"].map(p=>"<url><loc>"+base+p+"</loc></url>").join("")+"</urlset>";
   } else return mirror(url,method,group);
   const headers=new Headers({
     "Content-Type":type,"X-First-Contact-Tracker":"5",
@@ -186,7 +187,8 @@ function resource(url, method, group) {
     "X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY",
     "Content-Security-Policy":"default-src 'none'; img-src 'self'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
   });
-  if (path==="/talk" || path==="/talk.js" || tag) headers.set("X-Robots-Tag","noindex, nofollow");
+  if(type.startsWith("text/html")&&path!=="/talk")headers.set("Link","<"+base+(path==="/index.html"?"/":path)+">; rel=canonical");
+  if (path==="/talk" || path==="/talk.js" || group.cohort==="test" || group.cohort==="invited") headers.set("X-Robots-Tag","noindex, nofollow");
   return new Response(method==="HEAD"?null:body,{headers});
 }
 
@@ -194,6 +196,9 @@ async function serve(request, env, ctx) {
   const url = new URL(request.url);
   const group = classify(url, request.headers.get("referer"));
   const method = ["GET","HEAD"].includes(request.method) ? request.method : "OTHER";
+  // Public ownership proof required by IndexNow, never used for account access.
+  const proof="269b1b4de63f481bb1789495517b4ad7";
+  if(url.pathname==="/"+proof+".txt"&&method!=="OTHER")return new Response(method==="HEAD"?null:proof,{headers:{"Content-Type":"text/plain; charset=utf-8","X-Robots-Tag":"noindex"}});
   if (url.pathname.startsWith(api)) {
     try { return await direct(request,env,group); }
     catch { return Response.json({error:"Inbox temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store"}}); }

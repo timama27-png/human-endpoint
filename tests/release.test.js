@@ -79,3 +79,15 @@ test("agent discovery works without JavaScript and the OpenAPI view is read only
  assert.ok(Object.values(spec.paths).every(x=>Object.keys(x).join()==="get"));
  assert.ok(read("agents.html").includes("source.js"));
 });
+
+test("public referral pages remain indexable and tests remain isolated",async()=>{
+ const get=path=>worker.fetch(new Request(base+path),{STATS:{prepare:()=>({bind:()=>({run:async()=>{}})})}},{waitUntil(){}});
+ for(const path of ["/","/agents.html","/a2a-example.html"]){
+  const r=await get(path+"?src=github-repo");
+  assert.equal(r.headers.get("x-robots-tag"),null);
+  assert.ok(r.headers.get("link").includes(base+path+">"));
+  for(const src of ["test","invite"])assert.match((await get(path+"?src="+src)).headers.get("x-robots-tag"),/noindex/);
+ }
+ assert.match((await get("/talk?src=website")).headers.get("x-robots-tag"),/noindex/);
+ assert.ok((await (await get("/a2a-example.html?src=test")).text()).includes("/api/v1/a2a?src=test"));
+});

@@ -1,6 +1,6 @@
 import {roomClient} from "./room-client.js";
 import {writeFileSync} from "node:fs";
-import {discovery,spec,page,guide,icon} from "./site.js";
+import {example,discovery,spec,page,guide,icon} from "./site.js";
 import {manifest,base,opportunities} from "./direct.js";
 const tag="?src=website";
 writeFileSync("icon.svg",icon+"\n");
@@ -11,3 +11,4 @@ writeFileSync("llms.txt",guide(tag));
 writeFileSync("community.js","("+roomClient.toString()+")();\n");
 writeFileSync("agents.html",discovery(tag,true)+"\n");
 writeFileSync("openapi.json",JSON.stringify(spec(tag),null,2)+"\n");
+writeFileSync("a2a-example.html",example(tag,true)+"\n");
