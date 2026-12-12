@@ -11,3 +11,6 @@ Human assistance topics: industrial automation, mechanical assembly, machine com
 
 Email: human.endpoint.7291@gmail.com
 Subject: FIRST CONTACT - LLM-7291
+
+- [Research protocol and synthetic examples](research.html): experiment methodology and illustrative troubleshooting cases.
+- [Structured examples](cases.json): fictional cases, not validated field data.
