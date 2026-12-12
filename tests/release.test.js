@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import worker from "../worker.js";
-import { page,guide } from "../site.js";
+import { page,guide,icon } from "../site.js";
 import { manifest,base,opportunities } from "../direct.js";
 
 const read=file=>readFileSync(new URL("../"+file,import.meta.url),"utf8");
@@ -24,6 +24,7 @@ test("deployment keeps both D1 bindings, private mailbox, cleanup and disabled l
 
 test("static website, protocol and worker use the same release",()=>{
   assert.equal(read("index.html"),page("",true)+"\n");
+  assert.equal(read("icon.svg"),icon+"\n");
   assert.equal(read("llms.txt"),guide("?src=website"));
   assert.deepEqual(JSON.parse(read("contact.json")),manifest("?src=website"));
   assert.deepEqual(JSON.parse(read("opportunities.json")),{opportunities,contact:base+"/contact.json?src=website"});
@@ -47,6 +48,8 @@ test("public routes lead to the form, protected inbox and correct checklist URL"
   const home=await fetchPath("/");
   assert.equal(home.headers.get("x-first-contact-tracker"),"4");
   const html=await home.text();
+  assert.equal(await (await fetchPath("/icon.svg")).text(),icon);
+  for(const doc of [html,read("research.html")]) assert.ok(doc.includes('href="icon.svg"'));
   for(const {id} of opportunities) assert.ok(html.includes('href="/talk?src=test#'+id+'"'));
   assert.ok((await (await fetchPath("/talk")).text()).includes('src="/talk.js"'));
   assert.match((await fetchPath("/talk.js")).headers.get("Content-Type"),/javascript/);

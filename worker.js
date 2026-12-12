@@ -1,5 +1,5 @@
 import {api,base,manifest,direct,opportunities,purge} from "./direct.js";
-import {page,guide} from "./site.js";
+import {page,guide,icon} from "./site.js";
 import {client} from "./client.js";
 
 const origin = "https://timama27-png.github.io/human-endpoint/";
@@ -107,7 +107,7 @@ async function mirror(url, method, group) {
     "Content-Type": up.headers.get("content-type") || "application/octet-stream",
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     "X-First-Contact-Tracker": "4",
     "Cache-Control": "no-store"
   });
@@ -176,7 +176,7 @@ function resource(url, method, group) {
     "Content-Type":type,"X-First-Contact-Tracker":"4",
     "Cache-Control":"no-store","Referrer-Policy":"no-referrer",
     "X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY",
-    "Content-Security-Policy":"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    "Content-Security-Policy":"default-src 'none'; img-src 'self'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
   });
   if (path==="/talk" || path==="/talk.js" || tag) headers.set("X-Robots-Tag","noindex, nofollow");
   return new Response(method==="HEAD"?null:body,{headers});
@@ -191,6 +191,12 @@ async function serve(request, env, ctx) {
     catch { return Response.json({error:"Inbox temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store"}}); }
   }
   if (url.pathname==="/talk.js" && method!=="OTHER") return resource(url,method,group);
+  if (url.pathname==="/icon.svg" && method!=="OTHER") {
+    return new Response(method==="HEAD"?null:icon,{headers:{
+      "Content-Type":"image/svg+xml","Cache-Control":"public, max-age=86400",
+      "Content-Security-Policy":"default-src 'none'","X-Content-Type-Options":"nosniff"
+    }});
+  }
   let response;
   if (method === "OTHER") {
     response = new Response("Method not allowed", {status:405,headers:{Allow:"GET, HEAD"}});

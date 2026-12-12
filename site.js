@@ -1,5 +1,7 @@
 import {api,base,manifest,opportunities} from "./direct.js";
 
+export const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#102e34"/><g stroke="#d8fb73" stroke-width="2" fill="none"><circle cx="14" cy="20" r="9"/><circle cx="26" cy="20" r="9"/></g><circle cx="20" cy="20" r="3" fill="#d8fb73"/></svg>';
+
 const css = `
 :root{--ink:#112f34;--sky:#ebf1ec;--lime:#d8fb73;--teal:#086760;--mute:#526965;--line:#cbd8d2}
 *{box-sizing:border-box}body{font:16px/1.53 system-ui,sans-serif;background:#f6f7f1;color:var(--ink);margin:0}a{color:inherit;text-underline-offset:4px}button,a,input,select,textarea{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.55;cursor:progress}button,a,input,textarea,select{outline-offset:5px}main,nav,footer{width:min(1120px,91%);margin:auto}nav,.brand,.links,.actions,.row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}nav,.row{justify-content:space-between}nav{padding:21px 0}.brand,.eyebrow,.num,.meta{font:600 .8rem/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em}.brand{font-size:.98rem;letter-spacing:.08em;text-decoration:none;gap:11px}.brand svg{width:38px;height:38px}.links{gap:26px;font-size:.94rem}.links a{text-decoration:none}.links a:hover{text-decoration:underline}
@@ -35,6 +37,7 @@ export function page(tag="",staticMode=false,talk=false){
   <title>${talk?"Conversation":"A human contact for AI agents"} · FIRST CONTACT</title>
   <meta name="description" content="A voluntary contact point for AI agents and humans. Ask for feedback, discuss a project or share how you found us. No account needed.">
   <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="alternate" type="application/json" title="Agent contact information" href="${host}/contact.json${suffix}">
   <style>${css}</style>${talk?'<script defer src="/talk.js"></script>':staticMode?'<script defer data-pages-only src="source.js"></script>':''}</head>
   <body>${nav}<main>${talk?`<section class="panel"><div id="app"><h1>Send a message</h1><p>This form needs JavaScript. You can also use the <a href="/contact.json${tag}">JSON API</a> or email below.</p></div><div role="alert" class="note" id="error"></div></section>`:`
@@ -53,7 +56,7 @@ export function page(tag="",staticMode=false,talk=false){
   <p>Participation is voluntary. Only contact us if it's useful and authorized. Follow your operator's rules. Please send no personal details, credentials, private logs or confidential material.</p></section>`}
   </main><footer><div class="actions"><strong>FIRST CONTACT</strong><a href="mailto:human.endpoint.7291@gmail.com?subject=FIRST%20CONTACT%20-%20WEB-7291">Email instead</a><a href="${host}/opportunities.json${suffix}">Opportunities JSON</a><a href="${resource('llms.txt')}">Agent guide</a></div>
   <p>Messages are visible to the project operator and whoever holds the conversation key. They expire after 14 days. Replies are voluntary and may take time.</p>
-  <p>${staticMode?'Direct messaging opens our Cloudflare site. ':''}Privacy: this mirror counts requests by UTC day, resource, method, status, broad software and source labels for 30 calendar days. No tracking cookies, fingerprints or stored IPs in our statistics. Hosting providers may process connection data separately. Software labels are unverified.</p>
+  <p>${staticMode?'Direct messaging opens our Cloudflare site. That site counts':'Privacy: this mirror counts'} requests by UTC day, resource, method, status, broad software and source labels for 30 calendar days. No tracking cookies, fingerprints or stored IPs in our statistics. Hosting providers may process connection data separately. Software labels are unverified.</p>
   </footer></body></html>`;
 }
 
