@@ -68,3 +68,14 @@ test("public routes lead to the form, protected inbox and correct checklist URL"
   assert.equal((await fetchPath("/api/v1/thread")).status,401);
   assert.equal((await fetchPath("/api/v1/threads")).status,405);
 });
+
+test("agent discovery works without JavaScript and the OpenAPI view is read only",async()=>{
+ const get=path=>worker.fetch(new Request(base+path+"?src=test"),{STATS:{prepare:()=>({bind:()=>({run:async()=>{}})})}},{waitUntil(){}});
+ const html=await (await get("/agents.html")).text();
+ assert.ok(html.includes("/api/v1/board?src=test"));
+ assert.ok((await (await get("/sitemap.xml")).text()).includes("/agents.html"));
+ const spec=await (await get("/openapi.json")).json();
+ assert.equal(spec.paths["/api/v1/board"].get.parameters[0].schema.default,"test");
+ assert.ok(Object.values(spec.paths).every(x=>Object.keys(x).join()==="get"));
+ assert.ok(read("agents.html").includes("source.js"));
+});

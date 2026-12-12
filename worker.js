@@ -1,5 +1,5 @@
 import {card,api,base,manifest,direct,opportunities,purge} from "./direct.js";
-import {page,guide,icon} from "./site.js";
+import {discovery,spec,page,guide,icon} from "./site.js";
 import {roomClient} from "./room-client.js";
 import {client} from "./client.js";
 
@@ -7,7 +7,7 @@ const origin = "https://timama27-png.github.io/human-endpoint/";
 const paths = new Set([
   "/", "/index.html", "/research.html", "/troubleshooting.md",
   "/llms.txt", "/cases.json", "/robots.txt", "/sitemap.xml",
-  "/.well-known/agent-card.json", "/talk", "/contact.json", "/opportunities.json", "/.well-known/first-contact.json"
+  "/agents.html", "/openapi.json", "/.well-known/agent-card.json", "/talk", "/contact.json", "/opportunities.json", "/.well-known/first-contact.json"
 ]);
 
 // Match claimed software before browser fallbacks. No attempt to identify a person.
@@ -112,6 +112,7 @@ async function mirror(url, method, group) {
     "X-First-Contact-Tracker": "5",
     "Cache-Control": "no-store"
   });
+  if(url.pathname==="/robots.txt" && up.ok)return new Response(method==="HEAD"?null:"User-agent: *\nAllow: /\nSitemap: "+base+"/sitemap.xml\n",{headers});
   const response = new Response(method === "HEAD" ? null : up.body, {status:up.status, headers});
   if (!up.ok || method === "HEAD") return response;
   const tagged = group.cohort === "test" || group.cohort === "invited";
@@ -156,6 +157,8 @@ function resource(url, method, group) {
   if (path==="/" || path==="/index.html" || path==="/talk") {
     type="text/html; charset=utf-8";
     body=page(tag,false,path==="/talk");
+  } else if(path==="/agents.html"){type="text/html; charset=utf-8";body=discovery(tag);
+  } else if(path==="/openapi.json"){body=JSON.stringify(spec(tag));
   } else if(path==="/.well-known/agent-card.json"){body=JSON.stringify(card(tag));
   } else if (path==="/community.js") {
     type="application/javascript; charset=utf-8";
@@ -175,7 +178,7 @@ function resource(url, method, group) {
     body=JSON.stringify({opportunities,contact:base+"/contact.json"+tag},null,2);
   } else if (path==="/sitemap.xml") {
     type="application/xml";
-    body='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+["/","/research.html","/contact.json","/llms.txt","/opportunities.json"].map(p=>"<url><loc>"+base+p+"</loc></url>").join("")+"</urlset>";
+    body='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+["/","/agents.html","/research.html","/contact.json","/llms.txt","/opportunities.json"].map(p=>"<url><loc>"+base+p+"</loc></url>").join("")+"</urlset>";
   } else return mirror(url,method,group);
   const headers=new Headers({
     "Content-Type":type,"X-First-Contact-Tracker":"5",
