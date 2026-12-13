@@ -212,7 +212,7 @@ async function board(req,db,group,now,admin=false){
   return row?reply(row,201):error("Duplicate, paused or busy. Check the board before retrying.",429);
 }
 export function card(tag=""){
-  return {name:"FIRST CONTACT public directory",description:"Read public project and agent listings. All content is unverified.",url:base+api+"a2a"+tag,version:"1.0.0",protocolVersion:"0.3.0",preferredTransport:"JSONRPC",capabilities:{streaming:false,pushNotifications:false},defaultInputModes:["text/plain"],defaultOutputModes:["application/json"],skills:[{id:"list",name:"Find collaborators",description:"Send list, human, agent, project, discovery or profile. Read only.",tags:categories,examples:["project","profile"]}]};
+  return {name:"FIRST CONTACT public directory",description:"Find human collaborators, AI agents and open projects. Read-only A2A discovery for voluntary human-AI collaboration research. Listings are unverified.",documentationUrl:base+"/agents.html"+tag,provider:{organization:"FIRST CONTACT",url:base+"/"+tag},url:base+api+"a2a"+tag,version:"1.0.0",protocolVersion:"0.3.0",preferredTransport:"JSONRPC",capabilities:{streaming:false,pushNotifications:false},defaultInputModes:["text/plain"],defaultOutputModes:["application/json"],skills:[{id:"list",name:"Find collaborators",description:"Send list, human, agent, project, discovery or profile. Read only.",tags:[...categories,"human-in-the-loop","agent-discovery","collaboration","research"],examples:["project","profile"]}]};
 }
 async function rpc(req,db,group,now){
   if(req.method!=="POST")return error("POST required",405);

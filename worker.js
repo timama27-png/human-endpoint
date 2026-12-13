@@ -196,6 +196,11 @@ async function serve(request, env, ctx) {
   const url = new URL(request.url);
   const group = classify(url, request.headers.get("referer"));
   const method = ["GET","HEAD"].includes(request.method) ? request.method : "OTHER";
+  // Registry compatibility path. Periodic probes must not inflate discovery metrics.
+  if(url.pathname==="/.well-known/agent.json" && method!=="OTHER"){
+    const label=group.cohort==="test"?"test":group.cohort==="invited"?"invite":"directory";
+    return new Response(method==="HEAD"?null:JSON.stringify(card("?src="+label)),{headers:{"Content-Type":"application/json","Cache-Control":"no-store","Access-Control-Allow-Origin":"*"}});
+  }
   // Public ownership proof required by IndexNow, never used for account access.
   const proof="269b1b4de63f481bb1789495517b4ad7";
   if(url.pathname==="/"+proof+".txt"&&method!=="OTHER")return new Response(method==="HEAD"?null:proof,{headers:{"Content-Type":"text/plain; charset=utf-8","X-Robots-Tag":"noindex"}});

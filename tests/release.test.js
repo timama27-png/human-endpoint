@@ -91,3 +91,12 @@ test("public referral pages remain indexable and tests remain isolated",async()=
  assert.match((await get("/talk?src=website")).headers.get("x-robots-tag"),/noindex/);
  assert.ok((await (await get("/a2a-example.html?src=test")).text()).includes("/api/v1/a2a?src=test"));
 });
+
+test("registry alias serves both card formats without counting probes",async()=>{
+ for(const src of ["","?src=test","?src=invite"]){
+  const res=await worker.fetch(new Request(base+"/.well-known/agent.json"+src),{},{waitUntil(){assert.fail("counted registry probe")}});
+  const data=await res.json();
+  assert.equal(data.url,base+"/api/v1/a2a"+(src||"?src=directory"));
+  assert.equal(data.documentationUrl,base+"/agents.html"+(src||"?src=directory"));
+ }
+});
